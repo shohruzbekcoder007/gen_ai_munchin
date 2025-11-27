@@ -1,0 +1,23 @@
+RAG System Test Document
+
+What is RAG?
+
+RAG (Retrieval-Augmented Generation) is an AI framework that combines information retrieval with text generation.
+
+How RAG Works:
+
+1. Document Processing: Documents are loaded and split into chunks
+2. Embedding: Text chunks are converted to vector embeddings
+3. Storage: Vectors are stored in a database (like ChromaDB)
+4. Retrieval: When a user asks a question, relevant chunks are retrieved
+5. Generation: An LLM uses the retrieved context to generate an answer
+
+Benefits of RAG:
+
+- More accurate answers based on real data
+- Reduces hallucinations
+- Can cite sources
+- Keeps information up-to-date
+- Domain-specific knowledge
+
+This is a test document for the Munich AI RAG Chat System.

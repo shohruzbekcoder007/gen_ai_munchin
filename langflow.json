@@ -1,0 +1,107 @@
+{
+    "name": "Disease Research Flow",
+    "description": "Kasalliklar statistikasini internetdan qidirish",
+    "data": {
+      "nodes": [
+        {
+          "id": "chatinput-1",
+          "type": "ChatInput",
+          "position": {
+            "x": 100,
+            "y": 200
+          },
+          "data": {
+            "type": "ChatInput",
+            "node": {
+              "template": {
+                "input_value": {
+                  "value": ""
+                }
+              },
+              "display_name": "Kasallik Input",
+              "base_classes": ["Message"]
+            }
+          }
+        },
+        {
+          "id": "prompt-1",
+          "type": "Prompt",
+          "position": {
+            "x": 400,
+            "y": 200
+          },
+          "data": {
+            "type": "Prompt",
+            "node": {
+              "template": {
+                "template": {
+                  "value": "Internetdan quyidagi kasallik haqida ma'lumot toping: {input}\n\nTO'PLASH KERAK:\n1. Kasallik tavsifi\n2. Jahon statistikasi (2019-2024)\n3. O'zbekiston, Qozog'iston, Tojikiston statistikasi\n4. Davolanish usullari\n5. Manbalar"
+                }
+              },
+              "display_name": "Prompt",
+              "base_classes": ["Message"]
+            }
+          }
+        },
+        {
+          "id": "openai-1",
+          "type": "OpenAIModel",
+          "position": {
+            "x": 700,
+            "y": 200
+          },
+          "data": {
+            "type": "OpenAIModel",
+            "node": {
+              "template": {
+                "model_name": {
+                  "value": "gpt-4o-mini"
+                },
+                "api_key": {
+                  "value": ""
+                },
+                "temperature": {
+                  "value": 0.3
+                }
+              },
+              "display_name": "OpenAI",
+              "base_classes": ["LanguageModel"]
+            }
+          }
+        },
+        {
+          "id": "chatoutput-1",
+          "type": "ChatOutput",
+          "position": {
+            "x": 1000,
+            "y": 200
+          },
+          "data": {
+            "type": "ChatOutput",
+            "node": {
+              "template": {},
+              "display_name": "Natija",
+              "base_classes": ["Message"]
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "chatinput-1",
+          "target": "prompt-1"
+        },
+        {
+          "id": "e2",
+          "source": "prompt-1",
+          "target": "openai-1"
+        },
+        {
+          "id": "e3",
+          "source": "openai-1",
+          "target": "chatoutput-1"
+        }
+      ]
+    }
+  }

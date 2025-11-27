@@ -1,0 +1,29 @@
+# --- FastAPI + Server ---
+fastapi
+uvicorn[standard]
+jinja2
+
+# --- RAG / Vector DB ---
+chromadb
+langchain
+langchain-core
+langchain-community
+
+# --- LLM / Embedding ---
+openai
+langchain-openai
+langchain-text-splitters
+
+# --- Data Loaders ---
+pypdf
+beautifulsoup4
+requests
+
+# --- Utils ---
+python-dotenv
+numpy
+pandas
+orjson
+
+# --- Chat UI ---
+streamlit
