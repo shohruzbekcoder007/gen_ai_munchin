@@ -19,8 +19,10 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-3.5-turbo")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-ada-002")
 TEMPERATURE = float(os.getenv("TEMPERATURE", "0.7"))
 
-# ChromaDB Settings
-CHROMA_DB_PATH = os.getenv("CHROMA_DB_PATH", "./chroma_db")
+# AstraDB Settings
+ASTRA_DB_API_ENDPOINT = os.getenv("ASTRA_DB_API_ENDPOINT", "")
+ASTRA_DB_APPLICATION_TOKEN = os.getenv("ASTRA_DB_APPLICATION_TOKEN", "")
+ASTRA_DB_KEYSPACE = os.getenv("ASTRA_DB_KEYSPACE", "default_keyspace")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "rag_documents")
 
 # Document Processing Settings
@@ -52,7 +54,6 @@ LOG_FILE = os.getenv("LOG_FILE", "./logs/app.log")
 def create_directories():
     """Create necessary directories"""
     directories = [
-        Path(CHROMA_DB_PATH),
         DATA_DIR,
         DOCUMENTS_DIR,
         UPLOAD_DIR,
@@ -70,6 +71,12 @@ def validate_config():
 
     if not OPENAI_API_KEY:
         errors.append("OPENAI_API_KEY not set. Create .env file and add your API key.")
+
+    if not ASTRA_DB_API_ENDPOINT:
+        errors.append("ASTRA_DB_API_ENDPOINT not set. Add your AstraDB API endpoint to .env file.")
+
+    if not ASTRA_DB_APPLICATION_TOKEN:
+        errors.append("ASTRA_DB_APPLICATION_TOKEN not set. Add your AstraDB token to .env file.")
 
     if CHUNK_SIZE < 100:
         errors.append(f"CHUNK_SIZE too small: {CHUNK_SIZE}. Minimum should be 100.")
@@ -98,7 +105,8 @@ def print_config():
     print(f"Chunk Size: {CHUNK_SIZE}")
     print(f"Chunk Overlap: {CHUNK_OVERLAP}")
     print(f"Top K Results: {TOP_K}")
-    print(f"ChromaDB Path: {CHROMA_DB_PATH}")
+    print(f"AstraDB Endpoint: {ASTRA_DB_API_ENDPOINT[:30]}..." if ASTRA_DB_API_ENDPOINT else "Not set")
+    print(f"AstraDB Keyspace: {ASTRA_DB_KEYSPACE}")
     print(f"Collection Name: {COLLECTION_NAME}")
     print(f"Server: {HOST}:{PORT}")
     print(f"Debug Mode: {DEBUG}")

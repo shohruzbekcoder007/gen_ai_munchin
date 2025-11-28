@@ -4,7 +4,8 @@ uvicorn[standard]
 jinja2
 
 # --- RAG / Vector DB ---
-chromadb
+astrapy
+langchain-astradb
 langchain
 langchain-core
 langchain-community

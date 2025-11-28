@@ -16,7 +16,7 @@ from langchain_community.document_loaders import (
     TextLoader,
     UnstructuredHTMLLoader
 )
-from langchain_community.vectorstores import Chroma
+from langchain_astradb import AstraDBVectorStore
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
@@ -57,7 +57,9 @@ class RAGSystem:
         api_key: str = None,
         model_name: str = None,
         embedding_model: str = None,
-        chroma_db_path: str = None,
+        astra_db_endpoint: str = None,
+        astra_db_token: str = None,
+        astra_db_keyspace: str = None,
         collection_name: str = None
     ):
         """
@@ -67,7 +69,9 @@ class RAGSystem:
             api_key: OpenAI API key
             model_name: LLM model name
             embedding_model: Embedding model name
-            chroma_db_path: ChromaDB storage path
+            astra_db_endpoint: AstraDB API endpoint
+            astra_db_token: AstraDB application token
+            astra_db_keyspace: AstraDB keyspace
             collection_name: Collection name
         """
         # Validate configuration
@@ -78,7 +82,9 @@ class RAGSystem:
         self.api_key = api_key or config.OPENAI_API_KEY
         self.model_name = model_name or config.OPENAI_MODEL
         self.embedding_model_name = embedding_model or config.EMBEDDING_MODEL
-        self.chroma_db_path = chroma_db_path or config.CHROMA_DB_PATH
+        self.astra_db_endpoint = astra_db_endpoint or config.ASTRA_DB_API_ENDPOINT
+        self.astra_db_token = astra_db_token or config.ASTRA_DB_APPLICATION_TOKEN
+        self.astra_db_keyspace = astra_db_keyspace or config.ASTRA_DB_KEYSPACE
         self.collection_name = collection_name or config.COLLECTION_NAME
 
         # Set OpenAI API key
@@ -114,14 +120,26 @@ class RAGSystem:
         logger.info("[OK] RAG System successfully created")
 
     def _initialize_vectorstore(self):
-        """Initialize ChromaDB vector store"""
+        """Initialize AstraDB vector store"""
         try:
-            self.vectorstore = Chroma(
+            # Determine embedding dimension based on model
+            self.dimension = 1536  # text-embedding-3-small default
+            if "ada-002" in self.embedding_model_name:
+                self.dimension = 1536
+            elif "text-embedding-3-large" in self.embedding_model_name:
+                self.dimension = 3072
+
+            logger.info(f"Using embedding dimension: {self.dimension}")
+
+            self.vectorstore = AstraDBVectorStore(
                 collection_name=self.collection_name,
-                embedding_function=self.embeddings,
-                persist_directory=self.chroma_db_path
+                embedding=self.embeddings,
+                api_endpoint=self.astra_db_endpoint,
+                token=self.astra_db_token,
+                namespace=self.astra_db_keyspace,
+                metric="cosine"
             )
-            logger.info(f"[OK] Vector store loaded: {self.collection_name}")
+            logger.info(f"[OK] Vector store connected to AstraDB: {self.collection_name} (dimension: {self.dimension})")
         except Exception as e:
             logger.warning(f"Vector store not created: {e}")
             self.vectorstore = None
@@ -234,20 +252,20 @@ class RAGSystem:
         try:
             if self.vectorstore is None:
                 # Create new vector store
-                self.vectorstore = Chroma.from_documents(
+                self.vectorstore = AstraDBVectorStore.from_documents(
                     documents=chunks,
                     embedding=self.embeddings,
                     collection_name=self.collection_name,
-                    persist_directory=self.chroma_db_path
+                    api_endpoint=self.astra_db_endpoint,
+                    token=self.astra_db_token,
+                    namespace=self.astra_db_keyspace,
+                    metric="cosine"
                 )
-                logger.info("New vector store created")
+                logger.info("New AstraDB vector store created")
             else:
                 # Add to existing vector store
                 self.vectorstore.add_documents(chunks)
-                logger.info(f"{len(chunks)} chunks added to vector store")
-
-            # Persist
-            self.vectorstore.persist()
+                logger.info(f"{len(chunks)} chunks added to AstraDB vector store")
 
         except Exception as e:
             logger.error(f"Error adding to vector store: {e}")
@@ -290,6 +308,15 @@ class RAGSystem:
                 search_kwargs={"k": top_k}
             )
 
+            # Get source documents first to check if database has data
+            source_docs = retriever.invoke(question)
+
+            if not source_docs:
+                return {
+                    "success": False,
+                    "error": "No documents found in AstraDB. Please upload data to the 'project_rag' collection first."
+                }
+
             # Prompt template
             template = """You are a helpful AI assistant. Answer the question based on the given context.
 
@@ -315,11 +342,6 @@ Answer:"""
             # Get answer
             answer = rag_chain.invoke(question)
 
-            # Get source documents if requested
-            source_docs = []
-            if return_sources:
-                source_docs = retriever.invoke(question)
-
             # Format result
             response = {
                 "success": True,
@@ -327,12 +349,24 @@ Answer:"""
                 "answer": answer,
             }
 
+            # Add sources if requested
             if return_sources and source_docs:
                 sources = []
                 for doc in source_docs:
+                    # Handle both Document and dict types
+                    if hasattr(doc, 'page_content'):
+                        content = doc.page_content[:200] + "..."
+                        metadata = doc.metadata if hasattr(doc, 'metadata') else {}
+                    elif isinstance(doc, dict):
+                        content = doc.get('page_content', doc.get('content', 'No content'))[:200] + "..."
+                        metadata = doc.get('metadata', {})
+                    else:
+                        content = str(doc)[:200] + "..."
+                        metadata = {}
+
                     sources.append({
-                        "content": doc.page_content[:200] + "...",
-                        "metadata": doc.metadata
+                        "content": content,
+                        "metadata": metadata
                     })
                 response["sources"] = sources
                 response["sources_count"] = len(sources)
@@ -387,26 +421,26 @@ Answer:"""
             return {"total_documents": 0}
 
         try:
-            collection = self.vectorstore._collection
+            # AstraDB doesn't have a direct count method, so we estimate
             return {
-                "total_documents": collection.count(),
+                "total_documents": "Connected",
                 "collection_name": self.collection_name,
-                "embedding_model": self.embedding_model_name
+                "embedding_model": self.embedding_model_name,
+                "database": "AstraDB"
             }
         except Exception as e:
             logger.error(f"Error getting statistics: {e}")
             return {"error": str(e)}
 
     def delete_collection(self):
-        """Delete collection"""
+        """Delete collection from AstraDB"""
         try:
             if self.vectorstore:
-                self.vectorstore.delete_collection()
-                self.vectorstore = None
-                logger.info("Collection deleted")
+                self.vectorstore.clear()
+                logger.info("Collection cleared from AstraDB")
                 return {"success": True}
         except Exception as e:
-            logger.error(f"Error deleting collection: {e}")
+            logger.error(f"Error clearing collection: {e}")
             return {"success": False, "error": str(e)}
 
 

@@ -106,38 +106,7 @@ def main():
 
         st.divider()
 
-        # Upload document section
-        st.subheader("📤 Upload Document")
-        uploaded_file = st.file_uploader(
-            "Choose a file",
-            type=['pdf', 'txt', 'html', 'htm'],
-            help="Upload PDF, TXT, or HTML files"
-        )
-
-        if uploaded_file is not None:
-            # Save uploaded file
-            upload_path = config.UPLOAD_DIR / uploaded_file.name
-            config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-            with open(upload_path, "wb") as f:
-                f.write(uploaded_file.getbuffer())
-
-            # Load document
-            with st.spinner(f"Loading {uploaded_file.name}..."):
-                result = st.session_state.rag.load_document(str(upload_path))
-
-            if result['success']:
-                st.success(f"✅ {uploaded_file.name} loaded!")
-                st.json({
-                    "File": result['file_name'],
-                    "Size": result['file_size'],
-                    "Chunks": result['chunks_created'],
-                    "Words": result['statistics']['words']
-                })
-                # Refresh stats
-                st.rerun()
-            else:
-                st.error(f"❌ Error: {result['error']}")
+        st.info("📚 **Chatbot reads from AstraDB**\n\nData is pre-loaded in the database.")
 
         st.divider()
 
@@ -185,12 +154,12 @@ def main():
         st.info("""
         👋 **Welcome to RAG Chat System!**
 
-        Upload a document using the sidebar, then ask questions about it.
+        Ask questions about the data stored in AstraDB.
 
         **Example questions:**
-        - What is the main topic of this document?
+        - What information is available in the database?
         - Can you summarize the key points?
-        - What does the document say about [specific topic]?
+        - Tell me about [specific topic]
         """)
 
     # Display chat messages
@@ -206,12 +175,7 @@ def main():
                     display_source(source, idx)
 
     # Chat input
-    if prompt := st.chat_input("Ask a question about your documents..."):
-        # Check if documents are loaded
-        stats = st.session_state.rag.get_collection_stats()
-        if stats.get('total_documents', 0) == 0:
-            st.warning("⚠️ Please upload a document first!")
-            st.stop()
+    if prompt := st.chat_input("Ask a question about the data in AstraDB..."):
 
         # Add user message to chat
         st.session_state.messages.append({"role": "user", "content": prompt})
