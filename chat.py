@@ -54,10 +54,15 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-@st.cache_resource
+@st.cache_resource(ttl=60)
 def init_rag_system():
-    """Initialize RAG system (cached)"""
+    """Initialize RAG system (cached with 60s TTL)"""
     try:
+        import os
+        # Force reload environment variables
+        from dotenv import load_dotenv
+        load_dotenv(override=True)
+
         return RAGSystem()
     except Exception as e:
         st.error(f"Error initializing RAG system: {e}")

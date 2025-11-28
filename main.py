@@ -131,14 +131,22 @@ class RAGSystem:
 
             logger.info(f"Using embedding dimension: {self.dimension}")
 
-            self.vectorstore = AstraDBVectorStore(
-                collection_name=self.collection_name,
-                embedding=self.embeddings,
-                api_endpoint=self.astra_db_endpoint,
-                token=self.astra_db_token,
-                namespace=self.astra_db_keyspace,
-                metric="cosine"
-            )
+            # Connect to AstraDB - use correct parameter names
+            if self.astra_db_keyspace:
+                self.vectorstore = AstraDBVectorStore(
+                    collection_name=self.collection_name,
+                    embedding=self.embeddings,
+                    api_endpoint=self.astra_db_endpoint,
+                    token=self.astra_db_token,
+                    namespace=self.astra_db_keyspace
+                )
+            else:
+                self.vectorstore = AstraDBVectorStore(
+                    collection_name=self.collection_name,
+                    embedding=self.embeddings,
+                    api_endpoint=self.astra_db_endpoint,
+                    token=self.astra_db_token
+                )
             logger.info(f"[OK] Vector store connected to AstraDB: {self.collection_name} (dimension: {self.dimension})")
         except Exception as e:
             logger.warning(f"Vector store not created: {e}")
@@ -252,15 +260,23 @@ class RAGSystem:
         try:
             if self.vectorstore is None:
                 # Create new vector store
-                self.vectorstore = AstraDBVectorStore.from_documents(
-                    documents=chunks,
-                    embedding=self.embeddings,
-                    collection_name=self.collection_name,
-                    api_endpoint=self.astra_db_endpoint,
-                    token=self.astra_db_token,
-                    namespace=self.astra_db_keyspace,
-                    metric="cosine"
-                )
+                if self.astra_db_keyspace:
+                    self.vectorstore = AstraDBVectorStore.from_documents(
+                        documents=chunks,
+                        embedding=self.embeddings,
+                        collection_name=self.collection_name,
+                        api_endpoint=self.astra_db_endpoint,
+                        token=self.astra_db_token,
+                        namespace=self.astra_db_keyspace
+                    )
+                else:
+                    self.vectorstore = AstraDBVectorStore.from_documents(
+                        documents=chunks,
+                        embedding=self.embeddings,
+                        collection_name=self.collection_name,
+                        api_endpoint=self.astra_db_endpoint,
+                        token=self.astra_db_token
+                    )
                 logger.info("New AstraDB vector store created")
             else:
                 # Add to existing vector store
@@ -314,7 +330,7 @@ class RAGSystem:
             if not source_docs:
                 return {
                     "success": False,
-                    "error": "No documents found in AstraDB. Please upload data to the 'project_rag' collection first."
+                    "error": "No documents found in AstraDB. Please upload data to the 'project' collection first."
                 }
 
             # Prompt template
